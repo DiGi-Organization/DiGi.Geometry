@@ -86,7 +86,7 @@ namespace DiGi.Geometry.Spatial.Classes
         }
 
         /// <summary>
-        /// Calculates the bounding box of the object, incorporating the surface and any associated vector points.
+        /// Calculates the bounding box of the object: the box of the surface together with the surface moved by the vector.
         /// </summary>
         /// <returns>A <see cref="BoundingBox3D"/> representing the calculated bounding box, or <see langword="null"/> if no bounding box is available.</returns>
         public BoundingBox3D? GetBoundingBox()
@@ -97,10 +97,12 @@ namespace DiGi.Geometry.Spatial.Classes
                 return result;
             }
 
+            // The corners of the surface's box moved by the vector bound the moved surface, so the box spans the whole sweep
             if (vector != null && result.GetPoints() is List<Point3D> point3Ds)
             {
                 foreach (Point3D point3D in point3Ds)
                 {
+                    point3D.Move(vector);
                     result.Add(point3D);
                 }
             }

@@ -508,35 +508,13 @@ namespace DiGi.Geometry.Spatial.Classes
 
         /// <summary>
         /// Triangulates the geometry into a list of <see cref="Triangle3D"/> objects based on the specified tolerance.
+        /// <para>Each triangle is wound counter-clockwise about the plane normal, whatever the winding of the 2D triangulation.</para>
         /// </summary>
         /// <param name="tolerance">The <see cref="double"/> tolerance value used during the triangulation process.</param>
         /// <returns>A <c>List&lt;Triangle3D&gt;</c> containing the resulting 3D triangles, or null if the plane or underlying 2D geometry is not available.</returns>
         public List<Triangle3D>? Triangulate(double tolerance = DiGi.Core.Constants.Tolerance.MicroDistance)
         {
-            if (plane == null)
-            {
-                return null;
-            }
-
-            List<Triangle2D>? triangle2Ds = geometry2D?.Triangulate(tolerance);
-            if (triangle2Ds == null)
-            {
-                return null;
-            }
-
-            List<Triangle3D>? result = [];
-            for (int i = 0; i < triangle2Ds.Count; i++)
-            {
-                Triangle3D? triangle3D = plane.Convert(triangle2Ds[i]);
-                if (triangle3D is null)
-                {
-                    continue;
-                }
-
-                result.Add(triangle3D);
-            }
-
-            return result;
+            return ToTriangle3Ds(geometry2D?.Triangulate(tolerance));
         }
     }
 }

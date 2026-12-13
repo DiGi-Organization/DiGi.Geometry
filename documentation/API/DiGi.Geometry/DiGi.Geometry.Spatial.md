@@ -811,6 +811,8 @@ A [Mesh3D](DiGi.Geometry.Spatial.Classes.md#DiGi.Geometry.Spatial.Classes.Mesh3D
 
 Converts the specified [Polyhedron](DiGi.Geometry.Spatial.Classes.md#DiGi.Geometry.Spatial.Classes.Polyhedron 'DiGi\.Geometry\.Spatial\.Classes\.Polyhedron') to a [Mesh3D](DiGi.Geometry.Spatial.Classes.md#DiGi.Geometry.Spatial.Classes.Mesh3D 'DiGi\.Geometry\.Spatial\.Classes\.Mesh3D') by triangulating its polygonal faces\.
 
+A polyhedron does not promise that its face normals point outward (extrusions and boolean results mix both sides), so the triangles are oriented here: across every edge shared by exactly two triangles the winding is made consistent, and each closed shell is then wound outward (positive signed volume). A shell that is not closed keeps the side of its first face.
+
 ```csharp
 public static DiGi.Geometry.Spatial.Classes.Mesh3D? Mesh3D(this DiGi.Geometry.Spatial.Classes.Polyhedron? polyhedron, double tolerance=1E-06);
 ```

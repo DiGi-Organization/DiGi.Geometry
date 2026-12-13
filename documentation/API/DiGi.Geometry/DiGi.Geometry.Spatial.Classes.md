@@ -2778,7 +2778,7 @@ A [Vector3D](DiGi.Geometry.Spatial.Classes.md#DiGi.Geometry.Spatial.Classes.Vect
 
 ## Extrusion\<TSurface3D\>\.GetBoundingBox\(\) Method
 
-Calculates the bounding box of the object, incorporating the surface and any associated vector points\.
+Calculates the bounding box of the object: the box of the surface together with the surface moved by the vector\.
 
 ```csharp
 public DiGi.Geometry.Spatial.Classes.BoundingBox3D? GetBoundingBox();
@@ -4009,6 +4009,29 @@ Implements [Move\(Vector3D\)](https://learn.microsoft.com/en-us/dotnet/api/digi.
 #### Returns
 [System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')  
 A boolean value indicating whether the movement was successful\.
+
+<a name='DiGi.Geometry.Spatial.Classes.Planar_T_.ToTriangle3Ds(System.Collections.Generic.List_DiGi.Geometry.Planar.Classes.Triangle2D_)'></a>
+
+## Planar\<T\>\.ToTriangle3Ds\(List\<Triangle2D\>\) Method
+
+Converts the triangles of the 2D geometry to 3D triangles on the plane, each wound counter\-clockwise about the plane normal\.
+
+The 2D triangulators do not share one winding ([Rectangle2D](DiGi.Geometry.Planar.Classes.md#DiGi.Geometry.Planar.Classes.Rectangle2D 'DiGi\.Geometry\.Planar\.Classes\.Rectangle2D') and the NTS triangulation differ), so the winding is set here from the normal: a mesh built from faces whose normals point outward is then oriented outward.
+
+```csharp
+protected System.Collections.Generic.List<DiGi.Geometry.Spatial.Classes.Triangle3D>? ToTriangle3Ds(System.Collections.Generic.List<DiGi.Geometry.Planar.Classes.Triangle2D>? triangle2Ds);
+```
+#### Parameters
+
+<a name='DiGi.Geometry.Spatial.Classes.Planar_T_.ToTriangle3Ds(System.Collections.Generic.List_DiGi.Geometry.Planar.Classes.Triangle2D_).triangle2Ds'></a>
+
+`triangle2Ds` [System\.Collections\.Generic\.List&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1 'System\.Collections\.Generic\.List\`1')[Triangle2D](DiGi.Geometry.Planar.Classes.md#DiGi.Geometry.Planar.Classes.Triangle2D 'DiGi\.Geometry\.Planar\.Classes\.Triangle2D')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1 'System\.Collections\.Generic\.List\`1')
+
+The triangles of the 2D geometry, in the plane's own coordinates\.
+
+#### Returns
+[System\.Collections\.Generic\.List&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1 'System\.Collections\.Generic\.List\`1')[Triangle3D](DiGi.Geometry.Spatial.Classes.md#DiGi.Geometry.Spatial.Classes.Triangle3D 'DiGi\.Geometry\.Spatial\.Classes\.Triangle3D')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1 'System\.Collections\.Generic\.List\`1')  
+A [System\.Collections\.Generic\.List&lt;&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1 'System\.Collections\.Generic\.List\`1') of the converted triangles, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') if the plane or [triangle2Ds](DiGi.Geometry.Spatial.Classes.md#DiGi.Geometry.Spatial.Classes.Planar_T_.ToTriangle3Ds(System.Collections.Generic.List_DiGi.Geometry.Planar.Classes.Triangle2D_).triangle2Ds 'DiGi\.Geometry\.Spatial\.Classes\.Planar\<T\>\.ToTriangle3Ds\(System\.Collections\.Generic\.List\<DiGi\.Geometry\.Planar\.Classes\.Triangle2D\>\)\.triangle2Ds') is not available\.
 
 <a name='DiGi.Geometry.Spatial.Classes.PlanarIntersectionResult'></a>
 
@@ -5636,6 +5659,8 @@ A [System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 
 
 Triangulates the geometry into a list of [Triangle3D](DiGi.Geometry.Spatial.Classes.md#DiGi.Geometry.Spatial.Classes.Triangle3D 'DiGi\.Geometry\.Spatial\.Classes\.Triangle3D') objects\.
 
+Each triangle is wound counter-clockwise about the plane normal, whatever the winding of the 2D triangulation.
+
 ```csharp
 public System.Collections.Generic.List<DiGi.Geometry.Spatial.Classes.Triangle3D>? Triangulate(double tolerance=1E-09);
 ```
@@ -6118,6 +6143,8 @@ A [System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 
 ## PolygonalFace3D\.Triangulate\(double\) Method
 
 Triangulates the geometry into a list of [Triangle3D](DiGi.Geometry.Spatial.Classes.md#DiGi.Geometry.Spatial.Classes.Triangle3D 'DiGi\.Geometry\.Spatial\.Classes\.Triangle3D') objects based on the specified tolerance\.
+
+Each triangle is wound counter-clockwise about the plane normal, whatever the winding of the 2D triangulation.
 
 ```csharp
 public System.Collections.Generic.List<DiGi.Geometry.Spatial.Classes.Triangle3D>? Triangulate(double tolerance=1E-09);
@@ -8921,6 +8948,8 @@ A [System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 
 ## Rectangle3D\.Triangulate\(double\) Method
 
 Triangulates the geometry into a list of 3D triangles using the specified tolerance\.
+
+Each triangle is wound counter-clockwise about the plane normal, whatever the winding of the 2D triangulation.
 
 ```csharp
 public System.Collections.Generic.List<DiGi.Geometry.Spatial.Classes.Triangle3D>? Triangulate(double tolerance=1E-09);

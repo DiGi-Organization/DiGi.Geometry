@@ -249,6 +249,7 @@ namespace DiGi.Geometry.Spatial
 
         /// <summary>
         /// Converts the specified <see cref="Classes.Polyhedron"/> to a <see cref="Classes.Mesh3D"/> by triangulating its polygonal faces.
+        /// <para>A polyhedron does not promise that its face normals point outward (extrusions and boolean results mix both sides), so the triangles are oriented here: across every edge shared by exactly two triangles the winding is made consistent, and each closed shell is then wound outward (positive signed volume). A shell that is not closed keeps the side of its first face.</para>
         /// </summary>
         /// <param name="polyhedron">The <see cref="Classes.Polyhedron"/> instance to convert.</param>
         /// <param name="tolerance">The <see cref="double"/> tolerance used during the triangulation of the polygonal faces.</param>
@@ -273,7 +274,132 @@ namespace DiGi.Geometry.Spatial
                 triangle3Ds.AddRange(triangle3Ds_PolygonalFace3D);
             }
 
-            return Mesh3D(triangle3Ds, tolerance);
+            Mesh3D? result = Mesh3D(triangle3Ds, tolerance);
+
+            List<Point3D>? point3Ds = result?.GetPoints();
+            List<int[]>? indexes = result?.GetIndexes();
+            if (point3Ds is null || indexes is null)
+            {
+                return result;
+            }
+
+            int count = indexes.Count;
+
+            // Welding can collapse a sliver to a repeated index; such a triangle bounds nothing and would break the edge pairing
+            bool[] visited = new bool[count];
+
+            Dictionary<(int Index_Min, int Index_Max), List<int>> indexes_ByEdge = [];
+            for (int i = 0; i < count; i++)
+            {
+                int[] indexes_Triangle = indexes[i];
+                if (indexes_Triangle[0] == indexes_Triangle[1] || indexes_Triangle[1] == indexes_Triangle[2] || indexes_Triangle[2] == indexes_Triangle[0])
+                {
+                    visited[i] = true;
+                    continue;
+                }
+
+                for (int j = 0; j < 3; j++)
+                {
+                    int index_1 = indexes_Triangle[j];
+                    int index_2 = indexes_Triangle[(j + 1) % 3];
+
+                    (int, int) edge = index_1 < index_2 ? (index_1, index_2) : (index_2, index_1);
+                    if (!indexes_ByEdge.TryGetValue(edge, out List<int>? indexes_Edge))
+                    {
+                        indexes_Edge = [];
+                        indexes_ByEdge[edge] = indexes_Edge;
+                    }
+
+                    indexes_Edge.Add(i);
+                }
+            }
+
+            Queue<int> queue = new();
+            List<int> indexes_Shell = [];
+            for (int i = 0; i < count; i++)
+            {
+                if (visited[i])
+                {
+                    continue;
+                }
+
+                visited[i] = true;
+                queue.Enqueue(i);
+                indexes_Shell.Clear();
+
+                bool closed = true;
+                while (queue.Count > 0)
+                {
+                    int index_Triangle = queue.Dequeue();
+                    indexes_Shell.Add(index_Triangle);
+
+                    int[] indexes_Triangle = indexes[index_Triangle];
+                    for (int j = 0; j < 3; j++)
+                    {
+                        int index_1 = indexes_Triangle[j];
+                        int index_2 = indexes_Triangle[(j + 1) % 3];
+
+                        List<int> indexes_Edge = indexes_ByEdge[index_1 < index_2 ? (index_1, index_2) : (index_2, index_1)];
+                        if (indexes_Edge.Count != 2)
+                        {
+                            // A boundary or non-manifold edge: the shell is not closed and the winding is not carried across it
+                            closed = false;
+                            continue;
+                        }
+
+                        int index_Neighbour = indexes_Edge[0] == index_Triangle ? indexes_Edge[1] : indexes_Edge[0];
+                        if (visited[index_Neighbour])
+                        {
+                            continue;
+                        }
+
+                        // Consistent neighbours run a shared edge in opposite directions, so a neighbour running it from index_1 to index_2 is reversed
+                        int[] indexes_Neighbour = indexes[index_Neighbour];
+                        for (int k = 0; k < 3; k++)
+                        {
+                            if (indexes_Neighbour[k] == index_1 && indexes_Neighbour[(k + 1) % 3] == index_2)
+                            {
+                                (indexes_Neighbour[1], indexes_Neighbour[2]) = (indexes_Neighbour[2], indexes_Neighbour[1]);
+                                break;
+                            }
+                        }
+
+                        visited[index_Neighbour] = true;
+                        queue.Enqueue(index_Neighbour);
+                    }
+                }
+
+                if (!closed)
+                {
+                    continue;
+                }
+
+                // The signed volume (divergence theorem) of a closed shell is negative when it is wound inward
+                double volume = 0;
+                foreach (int index_Triangle in indexes_Shell)
+                {
+                    int[] indexes_Triangle = indexes[index_Triangle];
+
+                    Point3D point3D_1 = point3Ds[indexes_Triangle[0]];
+                    Point3D point3D_2 = point3Ds[indexes_Triangle[1]];
+                    Point3D point3D_3 = point3Ds[indexes_Triangle[2]];
+
+                    volume += (point3D_1.X * ((point3D_2.Y * point3D_3.Z) - (point3D_2.Z * point3D_3.Y)))
+                        + (point3D_1.Y * ((point3D_2.Z * point3D_3.X) - (point3D_2.X * point3D_3.Z)))
+                        + (point3D_1.Z * ((point3D_2.X * point3D_3.Y) - (point3D_2.Y * point3D_3.X)));
+                }
+
+                if (volume < 0)
+                {
+                    foreach (int index_Triangle in indexes_Shell)
+                    {
+                        int[] indexes_Triangle = indexes[index_Triangle];
+                        (indexes_Triangle[1], indexes_Triangle[2]) = (indexes_Triangle[2], indexes_Triangle[1]);
+                    }
+                }
+            }
+
+            return new Mesh3D(point3Ds, indexes, false);
         }
 
         /// <summary>

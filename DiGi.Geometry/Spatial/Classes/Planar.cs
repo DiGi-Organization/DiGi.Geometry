@@ -3,6 +3,7 @@ using DiGi.Geometry.Planar.Interfaces;
 using DiGi.Geometry.Spatial.Enums;
 using DiGi.Geometry.Spatial.Interfaces;
 using DiGi.Math.Classes;
+using System.Collections.Generic;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
@@ -168,6 +169,53 @@ namespace DiGi.Geometry.Spatial.Classes
             }
 
             return plane.Move(vector3D);
+        }
+
+        /// <summary>
+        /// Converts the triangles of the 2D geometry to 3D triangles on the plane, each wound counter-clockwise about the plane normal.
+        /// <para>The 2D triangulators do not share one winding (<see cref="Rectangle2D"/> and the NTS triangulation differ), so the winding is set here from the normal: a mesh built from faces whose normals point outward is then oriented outward.</para>
+        /// </summary>
+        /// <param name="triangle2Ds">The triangles of the 2D geometry, in the plane's own coordinates.</param>
+        /// <returns>A <see cref="List{Triangle3D}"/> of the converted triangles, or <see langword="null"/> if the plane or <paramref name="triangle2Ds"/> is not available.</returns>
+        protected List<Triangle3D>? ToTriangle3Ds(List<Triangle2D>? triangle2Ds)
+        {
+            if (plane is null || triangle2Ds is null)
+            {
+                return null;
+            }
+
+            Vector3D? normal = plane.Normal;
+
+            List<Triangle3D> result = new(triangle2Ds.Count);
+            for (int i = 0; i < triangle2Ds.Count; i++)
+            {
+                Triangle3D? triangle3D = plane.Convert(triangle2Ds[i]);
+                if (triangle3D is null)
+                {
+                    continue;
+                }
+
+                if (normal is not null && triangle3D[0] is Point3D point3D_1 && triangle3D[1] is Point3D point3D_2 && triangle3D[2] is Point3D point3D_3)
+                {
+                    double x_1 = point3D_2.X - point3D_1.X;
+                    double y_1 = point3D_2.Y - point3D_1.Y;
+                    double z_1 = point3D_2.Z - point3D_1.Z;
+
+                    double x_2 = point3D_3.X - point3D_1.X;
+                    double y_2 = point3D_3.Y - point3D_1.Y;
+                    double z_2 = point3D_3.Z - point3D_1.Z;
+
+                    double dotProduct = (((y_1 * z_2) - (z_1 * y_2)) * normal.X) + (((z_1 * x_2) - (x_1 * z_2)) * normal.Y) + (((x_1 * y_2) - (y_1 * x_2)) * normal.Z);
+                    if (dotProduct < 0)
+                    {
+                        triangle3D.Inverse();
+                    }
+                }
+
+                result.Add(triangle3D);
+            }
+
+            return result;
         }
     }
 }
