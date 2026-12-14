@@ -117,12 +117,12 @@ namespace DiGi.Geometry.Spatial.Classes
         /// <returns>A bool indicating whether the move operation was successful.</returns>
         public override bool Move(Vector3D? vector3D)
         {
-            if (surface is null)
+            if (vector3D is null || surface is null)
             {
                 return false;
             }
 
-            return surface.Move(vector);
+            return surface.Move(vector3D);
         }
     }
 }
